@@ -26,7 +26,9 @@ Entities carry the `Entity` suffix so API DTOs can use the contract names (`Watc
 
 ## Running locally
 
-1. Postgres: docker container `my-postgres` on `localhost:5432`, database `price_watcher`. Apply the schema
+1. Postgres on `localhost:5432`, database `price_watcher` (postgres/postgres). Windows dev box: docker container
+   `my-postgres`. Linux cloud container: apt Postgres 16 cluster, no docker — start it with
+   `pg_ctlcluster 16 main start` after every container restart (check with `pg_lsclusters`). Apply the schema
    once (and after every schema change) — see DATABASE.md.
 2. Local profile: `backend/config/application-local.yaml` (gitignored) holds the DB credentials and any secret
    (Telegram token). Create it from `backend/config/application-local.example.yaml`. Spring Boot picks up
@@ -37,9 +39,19 @@ Entities carry the `Entity` suffix so API DTOs can use the contract names (`Watc
 
 ```bash
 cd backend
-export JAVA_HOME=~/.jdks/openjdk-25.0.1             # any JDK 25
+export JAVA_HOME=~/.jdks/openjdk-25.0.1             # any JDK 25 (Windows dev box)
 ./mvnw clean verify                                    # needs the local DB up
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local   # serves http://localhost:8080
+```
+
+Linux cloud container: JDK 25 is the apt package `openjdk-25-jdk-headless` (JDK 21 is also installed, so always
+set `JAVA_HOME`), and `mvnw` is committed without the executable bit, so call it through `bash`:
+
+```bash
+cd backend
+export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
+bash mvnw -B clean verify
+bash mvnw spring-boot:run -Dspring-boot.run.profiles=local   # stop: pkill -f PriceWatcherApplication
 ```
 
 `application.yaml` has no credentials, so starting without the `local` profile fails to connect.
@@ -72,6 +84,6 @@ Bound to the `PriceWatcherProperties` record and validated at startup; defaults 
   MockMvc runs in the test's transaction, so all requests share one persistence context: call
   `EntityManager.flush()` before asserting with `JdbcTemplate`, and `clear()` after changing rows with SQL,
   or you read stale data. `@RecordApplicationEvents` captures `ItemCheckedEvent`s.
-- Start the app from PowerShell, not the agent's Git Bash sandbox (Tomcat fails there with "Unable to establish
+- Windows only: start the app from PowerShell, not the agent's Git Bash sandbox (Tomcat fails there with "Unable to establish
   loopback connection"). The same applies to anything opening a `java.net.http.HttpClient`, which is why
   `HttpShortLinkResolver` creates its client per call instead of at startup.

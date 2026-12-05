@@ -26,8 +26,8 @@ import java.time.temporal.ChronoUnit;
  * <ul>
  * <li>removed page: REMOVED, lastError "Listing not found (404).", nothing recorded;</li>
  * <li>no price: observation with a null price, lastError "Price element not found on page.", and PARSER_BROKEN once
- * {@link #PARSER_BROKEN_AFTER_NO_PRICE_CHECKS} such checks happen in a row;</li>
- * <li>price found: ACTIVE again, price/stock updated, lastSuccessAt = now, lastError cleared, streak reset;</li>
+ * {@link #PARSER_BROKEN_AFTER_NO_PRICE_CHECKS} such checks happen in a row (a REMOVED listing stays REMOVED);</li>
+ * <li>price found: ACTIVE again (also recovers REMOVED, clearing removalDismissed), price/stock updated, lastSuccessAt = now, lastError cleared, streak reset;</li>
  * <li>page not fetched ({@link ScrapeException}): only lastCheckedAt and lastError change.</li>
  * </ul>
  */
@@ -82,10 +82,7 @@ public class ItemCheckServiceImpl implements ItemCheckService {
 			return publish(item, previous, null);
 		}
 
-		if (item.getListingStatus() == ListingStatus.REMOVED) {
-			item.setListingStatus(ListingStatus.ACTIVE); // the listing is back
-			item.setRemovalDismissed(false);
-		}
+		boolean wasRemoved = item.getListingStatus() == ListingStatus.REMOVED;
 		PriceObservationEntity observation = new PriceObservationEntity();
 		observation.setItemId(itemId);
 		observation.setObservedAt(now);
@@ -96,11 +93,15 @@ public class ItemCheckServiceImpl implements ItemCheckService {
 		if (result.price() == null) {
 			state.setConsecutiveNoPrice(state.getConsecutiveNoPrice() + 1);
 			item.setLastError(PRICE_NOT_FOUND);
-			if (state.getConsecutiveNoPrice() >= PARSER_BROKEN_AFTER_NO_PRICE_CHECKS) {
+			// a removed listing only counts as back once a price is found, so it stays REMOVED here
+			if (!wasRemoved && state.getConsecutiveNoPrice() >= PARSER_BROKEN_AFTER_NO_PRICE_CHECKS) {
 				item.setListingStatus(ListingStatus.PARSER_BROKEN);
 			}
 		} else {
 			state.setConsecutiveNoPrice(0);
+			if (wasRemoved) {
+				item.setRemovalDismissed(false); // the listing is back
+			}
 			item.setListingStatus(ListingStatus.ACTIVE);
 			item.setCurrentPrice(result.price());
 			item.setOriginalPrice(result.originalPrice());

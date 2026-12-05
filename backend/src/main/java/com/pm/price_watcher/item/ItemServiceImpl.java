@@ -22,9 +22,11 @@ import com.pm.price_watcher.web.ApiException;
 import com.pm.price_watcher.web.BadRequestException;
 import com.pm.price_watcher.web.ConflictException;
 import com.pm.price_watcher.web.NotFoundException;
+import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +52,9 @@ public class ItemServiceImpl implements ItemService {
 			AlertRuleKind.PERCENT_DROP, AlertRuleKind.ALL_TIME_LOW, AlertRuleKind.BACK_IN_STOCK, AlertRuleKind.PRICE_INCREASE);
 	private static final double DEFAULT_PERCENT_DROP = 10;
 	private static final BigDecimal MAX_PRICE = new BigDecimal("9999999999.99"); // NUMERIC(12,2)
+	private static final String SHORT_LINK_FAILED = "Could not open that short link. Paste the full product link instead.";
+	private static final String DUPLICATE = "You are already watching this item.";
+	private static final String UNIQUE_URL_VARIANT = "uq_watched_item_url_variant";
 	private static final String BAD_TARGET = "Target price must be a positive amount in baht.";
 	// Inclusive history bounds used when the caller leaves an end open (within Postgres timestamptz range).
 	private static final Instant HISTORY_START = Instant.EPOCH;
@@ -119,7 +124,7 @@ public class ItemServiceImpl implements ItemService {
 		}
 		BigDecimal target = targetPrice(input.targetPrice());
 		if (items.isWatched(page.url(), Objects.requireNonNullElse(variant, ""))) {
-			throw new ConflictException("You are already watching this item.");
+			throw new ConflictException(DUPLICATE);
 		}
 
 		Instant now = now();
@@ -135,7 +140,15 @@ public class ItemServiceImpl implements ItemService {
 		item.setInStock(page.result().inStock());
 		item.setNotes(Objects.requireNonNullElse(input.notes(), ""));
 		item.setCreatedAt(now);
-		items.save(item);
+		try {
+			items.save(item); // IDENTITY id: inserts right away
+		} catch (DataIntegrityViolationException e) {
+			// a concurrent add (web + Telegram) got past the isWatched check first
+			if (e.getCause() instanceof ConstraintViolationException c && UNIQUE_URL_VARIANT.equals(c.getConstraintName())) {
+				throw new ConflictException(DUPLICATE);
+			}
+			throw e;
+		}
 		alertRules.saveAll(defaultRules(item.getId()));
 		return checks.record(item, page.result(), now);
 	}
@@ -230,7 +243,11 @@ public class ItemServiceImpl implements ItemService {
 				url = shortLinks.resolve(url);
 			} catch (ShortLinkException e) {
 				log.info("Short link {} not resolved: {}", input, e.getMessage());
-				throw new BadRequestException("Could not open that short link. Paste the full product link instead.");
+				throw new BadRequestException(SHORT_LINK_FAILED);
+			}
+			if (ProductUrls.isShortLink(url)) { // did not redirect off the short host (e.g. a JS/app-link page)
+				log.info("Short link {} did not lead to a product page: {}", input, url);
+				throw new BadRequestException(SHORT_LINK_FAILED);
 			}
 		}
 		Platform platform = url == null ? null : ProductUrls.detectPlatform(url);

@@ -12,7 +12,10 @@ PostgreSQL (15+; the dev container runs 18), database `price_watcher`. Accessed 
 
 ```bash
 cd backend
+# Windows dev box (docker container my-postgres)
 docker exec -i -e PGPASSWORD=postgres my-postgres psql -U postgres -d price_watcher -v ON_ERROR_STOP=1 < src/main/resources/db/schema.sql
+# Linux cloud container (apt Postgres 16 cluster, no docker)
+PGPASSWORD=postgres psql -h localhost -U postgres -d price_watcher -v ON_ERROR_STOP=1 -f src/main/resources/db/schema.sql
 ```
 
 - Hibernate runs with `ddl-auto: validate`: it never creates or alters tables, but startup (and every
@@ -34,7 +37,7 @@ docker exec -i -e PGPASSWORD=postgres my-postgres psql -U postgres -d price_watc
 
 | Table | Holds | Notes |
 |---|---|---|
-| `watched_item` | Every WatchedItem field from the API contract | `UNIQUE NULLS NOT DISTINCT (url, variant)` backs the 409 "already watching" rule (two null variants collide). `target_price > 0`. |
+| `watched_item` | Every WatchedItem field from the API contract | `UNIQUE NULLS NOT DISTINCT (url, variant)` (two null variants collide). The 409 "already watching" comes from the `isWatched` pre-check; this constraint catches concurrent adds, and `ItemServiceImpl.add` maps its violation to the same 409. `target_price > 0`. |
 | `price_observation` | One row per check: `observed_at`, `price`, `in_stock` | `price` is null when a check found no price (feeds the scraper-broken streak); the history API returns only rows with a price. Index `(item_id, observed_at)`. |
 | `alert_rule` | An item's rules in saved order (`position`) | Several rules of one kind allowed; `percent` is required 1–90 for `PERCENT_DROP` and null for every other kind (CHECK). |
 | `item_alert_state` | Alert engine memory per item (not exposed by the API) | Lets alerts fire on transitions only: `target_condition_active` (re-arms above target), `last_alerted_all_time_low`, `last_in_stock`, `last_observed_price` (previous check, for PERCENT_DROP / PRICE_INCREASE), `consecutive_no_price` + `scraper_broken_alerted` (one alert per no-price streak). `consecutive_no_price` is maintained by the check pipeline (it drives PARSER_BROKEN, see CHECK_PIPELINE.md); the other columns are the alert engine's. A row is created on an item's first check. |

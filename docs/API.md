@@ -39,7 +39,8 @@ UI component ── useApi() / useApiQuery() ──▶ PriceWatcherApi (abstract
   watchlist needs one request, not one per item; an item missing from it just shows no verdict pill.
 - Errors: non-2xx with JSON `detail` (Spring ProblemDetail) or `message`. The client turns these into
   `ApiError(status, message)`; network failures become status `0`. Status meaning: 400 invalid input,
-  404 unknown id, 409 conflict (duplicate item, keeping a listing that is not removed).
+  404 unknown id, 409 conflict (duplicate item, keeping a listing that is not removed), 502 the product page
+  could not be loaded (preview/add only; checks report it in the item's health instead).
 - Login completion is discovered by polling: while any session is `LOGIN_IN_PROGRESS`, the Settings page
   calls `GET /api/sessions` every 2 s, so that endpoint must itself report the move to `LOGGED_IN` (or a
   failure status) once the user finishes in the backend's browser; no push channel is expected.

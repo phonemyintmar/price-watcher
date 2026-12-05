@@ -6,7 +6,7 @@ import java.net.URI;
 public interface ShortLinkResolver {
 
 	/**
-	 * @return the url the redirects end at (still to be platform-checked by the caller)
+	 * @return the url the redirects end at; may still be a short link when it does not redirect (the caller rejects that)
 	 * @throws ShortLinkException when the link cannot be followed
 	 */
 	URI resolve(URI shortLink);

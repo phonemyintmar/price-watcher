@@ -13,17 +13,24 @@ today; see "What must be replaced" at the end.
    `HttpShortLinkResolver` follows plain HTTP redirects one hop at a time (GET, body discarded, no browser,
    5 s timeout, at most 5 hops) and stops as soon as the url leaves the short-link hosts. JS/meta-refresh
    redirects are not followed. Failure → 400 "Could not open that short link. Paste the full product link instead."
+   The same 400 is returned when resolution ends **still on a short-link host** (the link answered without an
+   HTTP redirect, e.g. a JS/app-link page): `s.lazada.co.th` etc. match the platform host rules, so without this
+   check the short url itself would be scraped and stored as the item's `url`. The resolver returns such a url
+   as-is; `fetch` is what rejects it.
 3. `ProductUrls.detectPlatform` on the **resolved** url (same host rules as the frontend's `detectPlatform`;
    `shp.ee` is only accepted because it is resolved first) → else 400 unsupported.
 4. `ProductUrls.canonical` — scheme + host + path, query/fragment dropped. This is the stored `url` and the
-   key of the 409 duplicate rule (together with `variant`).
+   key of the 409 duplicate rule (together with `variant`). A non-default port is kept.
 5. `ProductScraper.scrape(platform, canonicalUrl, variant)`. A `ScrapeException` (page not loadable) becomes
    502 "Could not read the product page: …"; a removed listing becomes 400.
 
 Add then validates in the frontend mock's order — Shein size (must be one of the scraped `variantOptions`),
 target price (> 0, rounded to satang), duplicate url+variant (409) — saves the item and its five default alert
 rules, and records the scrape result as the item's **initial check** (same code path as a later check, so the
-page is visited once). Shein items are forced to `CLOTHING` whatever the scraper says.
+page is visited once). The duplicate rule is a pre-check (`isWatched`); two concurrent adds (web + Telegram)
+can both pass it, so the insert itself catching the `uq_watched_item_url_variant` violation is also mapped to
+the same 409 "You are already watching this item." (any other integrity error still propagates as a 500).
+Shein items are forced to `CLOTHING` whatever the scraper says.
 
 ## A check (`ItemCheckService`)
 
@@ -34,14 +41,16 @@ endpoints return 200 with the item's health showing the problem.
 
 | Scrape outcome | Observation row | Item changes |
 |---|---|---|
-| price found | price + in_stock | `ACTIVE` (also recovers REMOVED / PARSER_BROKEN; a returning REMOVED listing resets `removalDismissed`), price/originalPrice/inStock, `lastSuccessAt = now`, `lastError = null`, no-price streak reset |
-| page loaded, no price | `price = NULL` | `lastError = "Price element not found on page."`; streak + 1; **2 in a row → `PARSER_BROKEN`**. Last known price/stock kept |
+| price found | price + in_stock | `ACTIVE` (also recovers REMOVED / PARSER_BROKEN; a returning REMOVED listing resets `removalDismissed`; this is the **only** way out of REMOVED), price/originalPrice/inStock, `lastSuccessAt = now`, `lastError = null`, no-price streak reset |
+| page loaded, no price | `price = NULL` | `lastError = "Price element not found on page."`; streak + 1; **2 in a row → `PARSER_BROKEN`**. Last known price/stock kept. A REMOVED listing **stays REMOVED** (not ACTIVE, not PARSER_BROKEN; `removalDismissed` untouched) — the row and streak are still recorded |
 | listing removed | none | `REMOVED`, `lastError = "Listing not found (404)."`, streak reset |
 | `ScrapeException` | none | `lastError = exception message`; status unchanged |
 
 `lastCheckedAt = now` in every case. The no-price streak is `item_alert_state.consecutive_no_price`; the
 pipeline owns that counter (the other `item_alert_state` columns belong to the alert engine). History
-(`GET .../history`) returns only rows with a price, so no-price checks never show as points.
+(`GET .../history`) returns only rows with a price, so no-price checks never show as points. A
+`ScrapeException` leaves the streak untouched, so no-price, fetch error, no-price still counts as 2 in a row
+(a fetch error says nothing about the parser).
 
 ## Hook for alerts: `ItemCheckedEvent`
 

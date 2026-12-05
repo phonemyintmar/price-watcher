@@ -5,6 +5,7 @@ import com.pm.price_watcher.domain.ItemCategory;
 import com.pm.price_watcher.domain.Platform;
 import com.pm.price_watcher.persistence.PriceObservationEntity;
 import com.pm.price_watcher.persistence.PriceObservationRepository;
+import com.pm.price_watcher.persistence.WatchedItemRepository;
 import com.pm.price_watcher.scrape.ProductScraper;
 import com.pm.price_watcher.scrape.ScrapeException;
 import com.pm.price_watcher.scrape.ScrapeResult;
@@ -22,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -60,6 +62,7 @@ class ItemApiTests {
 	@Autowired ApplicationEvents events;
 	@MockitoBean ProductScraper scraper;
 	@MockitoBean ShortLinkResolver shortLinks;
+	@MockitoSpyBean WatchedItemRepository items;
 
 	@BeforeEach
 	void scraperFindsAPrice() {
@@ -143,6 +146,24 @@ class ItemApiTests {
 				HttpStatus.BAD_REQUEST, "Could not open that short link. Paste the full product link instead.");
 		assertError(mvc.post().uri("/api/items/preview").contentType(MediaType.APPLICATION_JSON).content("{\"url\":\"lazada.co.th.evil.com/x\"}"),
 				HttpStatus.BAD_REQUEST, "Only Lazada, Shopee and Shein Thailand product links are supported.");
+	}
+
+	@Test
+	void shortLinkThatDoesNotRedirectIsRejectedNotSaved() {
+		URI shortLink = URI.create("https://s.lazada.co.th/s.abc");
+		given(shortLinks.resolve(shortLink)).willReturn(shortLink); // lands on a JS/app-link page, no HTTP redirect
+		assertError(add("{\"url\":\"" + shortLink + "\"}"), HttpStatus.BAD_REQUEST,
+				"Could not open that short link. Paste the full product link instead.");
+		assertError(mvc.post().uri("/api/items/preview").contentType(MediaType.APPLICATION_JSON).content("{\"url\":\"" + shortLink + "\"}"),
+				HttpStatus.BAD_REQUEST, "Could not open that short link. Paste the full product link instead.");
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM watched_item WHERE url LIKE '%s.lazada.co.th%'", Long.class)).isZero();
+	}
+
+	@Test
+	void duplicateAddRaceIsAConflictNotAServerError() {
+		ok(add("{\"url\":\"" + LAZADA + "\"}"));
+		given(items.isWatched(anyString(), anyString())).willReturn(false); // the other add slipped past the pre-check
+		assertError(add("{\"url\":\"" + LAZADA + "\"}"), HttpStatus.CONFLICT, "You are already watching this item.");
 	}
 
 	@Test
@@ -249,6 +270,28 @@ class ItemApiTests {
 		assertThat(JsonPath.<String>read(dead, "$.item.lastError")).isEqualTo("Listing not found (404).");
 
 		assertThat(JsonPath.<Boolean>read(ok(mvc.post().uri("/api/items/{id}/keep", id)), "$.removalDismissed")).isTrue();
+	}
+
+	@Test
+	void removedListingStaysRemovedUntilAPriceIsFound() {
+		String id = addItem("{\"url\":\"" + LAZADA + "\"}");
+		scrapeReturns(ScrapeResult.removed());
+		ok(mvc.post().uri("/api/items/{id}/check", id));
+		ok(mvc.post().uri("/api/items/{id}/keep", id));
+
+		scrapeReturns(found(null));
+		for (int i = 0; i < 2; i++) { // even a no-price streak does not turn it into ACTIVE or PARSER_BROKEN
+			String noPrice = ok(mvc.post().uri("/api/items/{id}/check", id));
+			assertThat(JsonPath.<String>read(noPrice, "$.item.listingStatus")).isEqualTo("REMOVED");
+			assertThat(JsonPath.<String>read(noPrice, "$.status")).isEqualTo("DEAD_LISTING");
+			assertThat(JsonPath.<Boolean>read(noPrice, "$.item.removalDismissed")).isTrue();
+		}
+
+		scrapeReturns(found(new BigDecimal("999")));
+		String back = ok(mvc.post().uri("/api/items/{id}/check", id));
+		assertThat(JsonPath.<String>read(back, "$.item.listingStatus")).isEqualTo("ACTIVE");
+		assertThat(JsonPath.<Boolean>read(back, "$.item.removalDismissed")).isFalse();
+		assertThat(back).contains("\"lastError\":null", "\"currentPrice\":999,");
 	}
 
 	@Test
