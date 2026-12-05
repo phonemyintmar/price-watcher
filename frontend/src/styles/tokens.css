@@ -1,0 +1,81 @@
+/*
+ * Design tokens. Direction: "shelf ticket" — the vernacular of retail price labels.
+ * Cool grey-green paper, navy stamp ink, sticker yellow reserved for deals and the brand tag.
+ * Use these variables in every component; do not hard-code colours or sizes.
+ */
+:root {
+  /* Base palette */
+  --paper: #edf0ea; /* page background */
+  --surface: #ffffff; /* panels, inputs */
+  --surface-sunk: #f5f7f2; /* table stripes, insets */
+  --ink: #17203a; /* body text, primary buttons */
+  --ink-soft: #4e586b; /* secondary text */
+  --ink-faint: #737c8c; /* placeholders, disabled; never for essential text */
+  --line: #d3d9cf;
+  --line-strong: #aab3a6;
+  --sticker: #ffd43b; /* deals, brand tag, active nav marker */
+  --sticker-ink: #3a2d00;
+
+  /* Status (text colour on its -bg) */
+  --ok: #17663d;
+  --ok-bg: #dff1e5;
+  --warn: #8a5000;
+  --warn-bg: #fdebc8;
+  --error: #a82a22;
+  --error-bg: #fbe2de;
+  --info: #2a4aa8;
+  --info-bg: #e3e9fb;
+
+  /* Price movement */
+  --price-down: var(--ok);
+  --price-up: var(--error);
+
+  /* Platform markers: tasteful nods to each brand, not their logos */
+  --lazada: #2f2ab8;
+  --lazada-bg: #e6e5fa;
+  --shopee: #c2401b;
+  --shopee-bg: #fde4da;
+  --shein: #000000;
+  --shein-bg: #e6e6e6;
+
+  /* Type: one family (Archivo), personality comes from its width axis */
+  --font: 'Archivo Variable', 'Leelawadee UI', 'Noto Sans Thai', system-ui, sans-serif;
+  --width-wide: 118%; /* wordmark, page titles */
+  --width-condensed: 74%; /* prices, counts */
+  --text-xs: 0.75rem; /* 12 */
+  --text-sm: 0.875rem; /* 14 */
+  --text-md: 1rem; /* 16 */
+  --text-lg: 1.125rem; /* 18 */
+  --text-xl: 1.3125rem; /* 21 */
+  --text-2xl: 1.5rem; /* 24 */
+  --text-3xl: 2.25rem; /* 36 */
+  --text-4xl: 3rem; /* 48 */
+  --leading-tight: 1.15;
+  --leading: 1.5;
+
+  /* Spacing (4px grid) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Radii: small things are tighter, containers softer, pills round */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Elevation: panels sit flat with a ticket-edge; only overlays float */
+  --edge: 0 1px 0 var(--line-strong);
+  --overlay: 0 24px 60px -16px rgb(23 32 58 / 0.45);
+
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+  --content-max: 70rem;
+  --bottom-nav-height: 3.75rem;
+
+  color-scheme: light;
+}

@@ -1,0 +1,61 @@
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'back back'
+    'title actions'
+    'sub actions';
+  align-items: end;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.title {
+  grid-area: title;
+  font-size: var(--text-3xl);
+  font-stretch: var(--width-wide);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.back {
+  grid-area: back;
+  justify-self: start;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.sub {
+  grid-area: sub;
+  color: var(--ink-soft);
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Phones: stack title, description, then actions */
+@media (max-width: 40rem) {
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'back' 'title' 'sub' 'actions';
+  }
+
+  .title {
+    font-size: var(--text-2xl);
+  }
+
+  .actions {
+    padding-top: var(--space-2);
+  }
+}

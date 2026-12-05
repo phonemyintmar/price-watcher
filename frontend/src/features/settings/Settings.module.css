@@ -1,0 +1,122 @@
+.page {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.intro,
+.hint {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.intro {
+  margin-bottom: var(--space-4);
+}
+
+.error {
+  margin-bottom: var(--space-3);
+  color: var(--error);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Session cards: one ticket per shop, a platform-coloured edge on top */
+.sessions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-3);
+}
+
+.session {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--platform, var(--ink));
+  border-radius: var(--radius-md);
+}
+.LAZADA {
+  --platform: var(--lazada);
+}
+.SHOPEE {
+  --platform: var(--shopee);
+}
+.SHEIN {
+  --platform: var(--shein);
+}
+
+.sessionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.sessionHead h3 {
+  color: var(--platform);
+  font-size: var(--text-lg);
+  font-stretch: var(--width-wide);
+  font-weight: 800;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.facts dt {
+  color: var(--ink-soft);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.waiting {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: var(--text-sm);
+}
+
+.sessionActions,
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Schedule form */
+.form {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 32rem;
+}
+
+.jitter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.jitter legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+.jitter .hint {
+  grid-column: 1 / -1;
+}
+
+.saved {
+  color: var(--ok);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

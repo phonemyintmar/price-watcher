@@ -1,0 +1,84 @@
+.muted {
+  color: var(--ink-soft);
+}
+
+.error {
+  margin-top: var(--space-3);
+  color: var(--error);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.ok {
+  margin-top: var(--space-3);
+  color: var(--ok);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Alert rules: one row per rule, separated like lines on a receipt */
+.ruleList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rule {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px dashed var(--line);
+}
+.rule:first-child {
+  padding-top: 0;
+}
+
+.percentRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding-left: calc(2.5rem + var(--space-3)); /* line up under the toggle's text */
+}
+.percentRow > :first-child {
+  width: 7rem;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* Snooze */
+.snooze {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.custom {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.custom > :first-child {
+  width: 8rem;
+}
+
+.state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--info-bg);
+  color: var(--info);
+}

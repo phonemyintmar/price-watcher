@@ -1,0 +1,61 @@
+/* The verdict reads like a stamp on the ticket: condensed, heavy, slightly rotated */
+.stamp {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xl);
+  font-stretch: var(--width-condensed);
+  font-weight: 800;
+  line-height: var(--leading-tight);
+  transform: rotate(-2deg);
+}
+.deal {
+  background: var(--sticker);
+  border-color: var(--sticker);
+  color: var(--sticker-ink);
+}
+.neutral {
+  color: var(--ink-soft);
+}
+.warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.error {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+.explanation {
+  margin-top: var(--space-3);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--line-strong);
+}
+.stats dt {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.stats dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-stretch: var(--width-condensed);
+  font-weight: 800;
+}
+.down {
+  color: var(--price-down);
+}
+.up {
+  color: var(--price-up);
+}
+.struck {
+  color: var(--error);
+  text-decoration: line-through;
+}

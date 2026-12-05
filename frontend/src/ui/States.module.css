@@ -1,0 +1,52 @@
+.state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  color: var(--ink-soft);
+}
+
+.title {
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.error {
+  border-style: solid;
+  border-color: var(--error);
+  background: var(--error-bg);
+  color: var(--error);
+}
+.error .title {
+  color: var(--error);
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) 0;
+  color: var(--ink-soft);
+}
+
+/* A price tag swinging on its hook: the one ambient motion in the app */
+.tag {
+  width: 1.1rem;
+  height: 0.8rem;
+  background: var(--sticker);
+  clip-path: polygon(30% 0, 100% 0, 100% 100%, 30% 100%, 0 50%);
+  transform-origin: 0 50%;
+  animation: swing 1s ease-in-out infinite alternate;
+}
+
+@keyframes swing {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(14deg);
+  }
+}

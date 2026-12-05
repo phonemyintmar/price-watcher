@@ -1,0 +1,74 @@
+.figure {
+  margin: 0;
+}
+
+.chart {
+  height: 20rem;
+}
+
+.tooltip {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--ink);
+  color: var(--surface);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+}
+.tooltip strong {
+  font-size: var(--text-lg);
+  font-stretch: var(--width-condensed);
+  font-weight: 800;
+}
+.oos {
+  color: var(--sticker);
+  font-weight: 600;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.keyLine,
+.keyTarget {
+  width: 1rem;
+  height: 0;
+  border-top: 2px solid var(--ink);
+}
+.keyTarget {
+  border-top: 2px dashed var(--info);
+}
+.keyDot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--price-down);
+}
+.keyRing {
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 2px solid var(--price-down);
+  border-radius: 50%;
+}
+.keyOos {
+  width: 0.8rem;
+  height: 0.6rem;
+  background: var(--warn-bg);
+  outline: 1px solid var(--warn);
+}
+
+@media (max-width: 40rem) {
+  .chart {
+    height: 15rem;
+  }
+}

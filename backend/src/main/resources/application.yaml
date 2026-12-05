@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: price-watcher
+  # Credentials are NOT here: run with the local profile (backend/config/application-local.yaml, gitignored).
+  datasource:
+    url: jdbc:postgresql://localhost:5432/price_watcher
+  jpa:
+    # Schema is plain DDL in db/schema.sql, applied by hand; Hibernate only checks entities match it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  sql:
+    init:
+      mode: never
+
+price-watcher:
+  # Time zone for "days" (deal daily closes, daily summary).
+  zone: Asia/Bangkok
+  cors:
+    # Vite dev server; only needed when the frontend calls the API cross-origin (the dev proxy avoids CORS).
+    allowed-origins:
+      - http://localhost:5173
+  telegram:
+    # Real token goes in application-local.yaml; blank means the bot is disabled.
+    token: ""
+    allowed-chat-ids: []
+    daily-summary-time: "09:00"
+  # MockProductScraper (stands in for the real Playwright scraper): chances per page visit, and price step size.
+  mock-scraper:
+    out-of-stock-probability: 0.03
+    no-price-probability: 0.02
+    max-step-percent: 3

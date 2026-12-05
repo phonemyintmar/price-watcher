@@ -1,0 +1,61 @@
+.price {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  line-height: 1;
+}
+
+.now {
+  font-stretch: var(--width-condensed);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.currency {
+  font-size: 0.62em;
+  font-weight: 600;
+  margin-right: 0.08em;
+  vertical-align: 0.32em;
+}
+
+.was {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  text-decoration-thickness: 1px;
+}
+
+.off {
+  color: var(--price-down);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.sm .now {
+  font-size: var(--text-lg);
+}
+.md .now {
+  font-size: var(--text-2xl);
+}
+.lg .now {
+  font-size: var(--text-4xl);
+}
+.sm .was,
+.sm .off {
+  font-size: var(--text-xs);
+}
+
+/* Deal: the price gets a yellow shelf sticker behind it */
+.deal .now {
+  background: var(--sticker);
+  color: var(--sticker-ink);
+  padding: 0.12em 0.22em 0.08em;
+  border-radius: var(--radius-sm);
+  box-decoration-break: clone;
+}
+
+.missing {
+  color: var(--ink-faint);
+  font-size: var(--text-sm);
+}
