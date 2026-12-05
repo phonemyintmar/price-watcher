@@ -13,10 +13,11 @@ com.pm.price_watcher
 ├─ item/         ItemService (the watchlist, shared by REST and the Telegram bot), ItemCheckService (check pipeline),
 │                HealthClassifier, ItemCheckedEvent, and the API records (WatchedItem, PricePoint, ItemHealth, ...)
 ├─ deal/       DealService + DealAssessor (deal verdict, port of pricing.ts) and the DealAssessment record
-├─ alert/      AlertRuleService (per-item rule config: GET/PUT validation, enabledRules for the alert engine), AlertRule
+├─ alert/      AlertRuleService (per-item rule config: GET/PUT validation, enabledRules for the alert engine), AlertRule;
+│              alert engine (AlertService, AlertEvaluator, AlertMessages), Notifier + LoggingNotifier, DailySummary (ALERTS.md)
 ├─ compare/    CompareGroupService (CRUD + validation), CompareGroupView with Cheapest.of (port of cheapestInGroup)
 ├─ session/    SessionService (platform_session state) + PlatformSessionManager / MockPlatformSessionManager (see CHECK_PIPELINE.md)
-├─ schedule/   ScheduleService: schedule settings (GET/PUT validation) and effective() for the scheduler
+├─ schedule/   ScheduleService: schedule settings (GET/PUT validation) and effective(); CheckScheduler + SchedulingConfig (background jobs)
 ├─ scrape/       ProductScraper + MockProductScraper, ShortLinkResolver + HttpShortLinkResolver (see CHECK_PIPELINE.md)
 ├─ persistence/  JPA entities (*Entity) + Spring Data repositories, one per table (see DATABASE.md)
 ├─ config/       PriceWatcherProperties (price-watcher.*), CorsConfig, JacksonConfig (wire format, see API.md)
@@ -71,7 +72,9 @@ Bound to the `PriceWatcherProperties` record and validated at startup; defaults 
 | `cors.allowed-origins` | `[http://localhost:5173]` | Browser origins allowed to call `/api/**` cross-origin |
 | `telegram.token` | `""` (local profile) | Bot token; blank = bot disabled |
 | `telegram.allowed-chat-ids` | `[]` | Chats allowed to use the bot; alerts go to all of them |
-| `telegram.daily-summary-time` | `09:00` | Local time of the daily summary |
+| `telegram.daily-summary-time` | `09:00` | Local time (in `zone`) of the daily summary |
+| `scheduler.enabled` | `true` | `false` registers no background job (scheduled checks, daily summary); tests set it via `src/test/resources/config/application.yaml` |
+| `scheduler.tick` | `1m` | How often the scheduler checks whether a run is due (schedule settings are re-read each tick) |
 | `mock-scraper.out-of-stock-probability` | `0.03` | Mock scraper: chance a visit finds the item sold out (`MockScraperProperties`) |
 | `mock-scraper.no-price-probability` | `0.02` | Mock scraper: chance a visit finds no price (2 in a row → PARSER_BROKEN) |
 | `mock-scraper.max-step-percent` | `3` | Mock scraper: largest price move per visit |
@@ -92,7 +95,8 @@ Bound to the `PriceWatcherProperties` record and validated at startup; defaults 
   or you read stale data. `@RecordApplicationEvents` captures `ItemCheckedEvent`s.
 - Exception: `session/SessionApiTests` cannot roll back, because mock logins finish on another thread and
   commit. It snapshots the `platform_session` rows before each test and writes them back after (with a 1 s login
-  delay); follow that pattern for anything asynchronous.
+  delay); follow that pattern for anything asynchronous. `alert/AlertServiceTests` is likewise not transactional (alerts are
+  sent after commit) and deletes its items afterwards.
 - Windows only: start the app from PowerShell, not the agent's Git Bash sandbox (Tomcat fails there with "Unable to establish
   loopback connection"). The same applies to anything opening a `java.net.http.HttpClient`, which is why
   `HttpShortLinkResolver` creates its client per call instead of at startup.

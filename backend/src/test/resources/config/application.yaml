@@ -1,0 +1,4 @@
+# Test-only overrides (classpath:/config/ wins over classpath:/application.yaml). No background jobs during tests.
+price-watcher:
+  scheduler:
+    enabled: false

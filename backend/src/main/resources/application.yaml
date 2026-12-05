@@ -24,7 +24,13 @@ price-watcher:
     # Real token goes in application-local.yaml; blank means the bot is disabled.
     token: ""
     allowed-chat-ids: []
+    # Daily summary message, local time in `zone`.
     daily-summary-time: "09:00"
+  # Background jobs: scheduled checks (interval/jitter/sale mode from the Settings page) and the daily summary.
+  scheduler:
+    enabled: true
+    # How often to see whether a check run is due; schedule changes apply from the next tick.
+    tick: 1m
   # MockProductScraper (stands in for the real Playwright scraper): chances per page visit, and price step size.
   mock-scraper:
     out-of-stock-probability: 0.03

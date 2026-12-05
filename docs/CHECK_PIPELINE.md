@@ -64,7 +64,8 @@ item)` as a Spring application event **inside the check's transaction**:
 The pipeline never alerts. The alert engine subscribes: a plain `@EventListener` runs in the same transaction
 (state updates commit or roll back with the check); anything that sends messages should run after commit
 (`@TransactionalEventListener`) so a rolled-back check never notifies. Because add also publishes, listeners
-decide whether an initial check (`previous == null`) may alert.
+decide whether an initial check (`previous == null`) may alert. The alert engine that does this is described in
+ALERTS.md.
 
 ## Mock scraper (`MockProductScraper`)
 

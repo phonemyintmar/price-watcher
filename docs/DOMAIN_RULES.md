@@ -70,6 +70,8 @@ compute what the backend will return, so the Spring Boot implementation must rep
   `alertRulesProblem` and the mock's snooze check with the same messages, including the mock's
   `Unknown alert rule kind: undefined.` for a missing kind. Silencing for the alert engine:
   `WatchedItem.silencedAt(now)` = muted, or `snoozedUntil` strictly after now (an expired snooze silences nothing).
+- Backend-only rules: alert semantics (PERCENT_DROP / PRICE_INCREASE vs the previous priced check, transition
+  dedup, sold-out prices never alert, scraper-broken not silenced) are defined only in the backend — ALERTS.md.
 - Backend-only rule: a listing becomes `PARSER_BROKEN` after 2 checks in a row find no price and `REMOVED` when
   the page reports the product gone; a later check with a price makes it `ACTIVE` again (CHECK_PIPELINE.md).
 - Compare groups: `compare/CompareGroupView.Cheapest.of` ports `cheapestInGroup`; validation ports
