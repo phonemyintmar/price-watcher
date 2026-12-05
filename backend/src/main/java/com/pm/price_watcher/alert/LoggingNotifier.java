@@ -1,16 +1,17 @@
 package com.pm.price_watcher.alert;
 
+import com.pm.price_watcher.telegram.TelegramBotCondition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
 /**
- * Notifier used while the Telegram bot is disabled (blank {@code price-watcher.telegram.token}): writes each message
- * to the log. A Telegram notifier takes over with the opposite condition.
+ * Notifier used while the Telegram bot is off (blank/placeholder token or {@code price-watcher.telegram.enabled=false}):
+ * writes each message to the log. TelegramNotifier takes over with the opposite condition.
  */
 @Component
-@ConditionalOnExpression("'${price-watcher.telegram.token:}'.isBlank()")
+@Conditional(TelegramBotCondition.Off.class)
 public class LoggingNotifier implements Notifier {
 
 	private static final Logger log = LoggerFactory.getLogger(LoggingNotifier.class);

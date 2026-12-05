@@ -58,4 +58,5 @@ docs/ has API.md, DOMAIN_RULES.md, FRONTEND_UI.md, OVERVIEW.md (frontend-focused
 - U3 deals + alert-rules + snooze/mute (#9,11-15,23) — DONE (90 tests; U5 hooks AlertRuleService.enabledRules(long), WatchedItem.silencedAt(now); deal days fixed UTC+7; docs: DOMAIN_RULES, API, BACKEND)
 - U4 compare groups + sessions(mock) + schedule settings (#18-21,24-28) — DONE (105 tests; U5 reads ScheduleService.effective(); mock PlatformSessionManager; docs: CHECK_PIPELINE, API, DOMAIN_RULES, BACKEND, OVERVIEW)
 - U5 alert engine + scheduler + daily summary + Notifier interface — DONE (136 tests; alert.Notifier#send(String), logging impl; scheduler toggle price-watcher.scheduler.enabled; scraper-broken bypasses silence; docs: ALERTS.md new, OVERVIEW, BACKEND, DATABASE, CHECK_PIPELINE, DOMAIN_RULES)
-- U6 Telegram bot (long poll, command handler interface, commands, allow-list, Telegram notifier) — in progress
+- U6 Telegram bot (long poll, command handler interface, commands, allow-list, Telegram notifier) — DONE (164 tests; telegram.enabled + real-looking token gate; docs: TELEGRAM.md new, OVERVIEW, BACKEND, ALERTS)
+- V final verification — in progress

@@ -9,5 +9,8 @@ spring:
 
 price-watcher:
   telegram:
-    token: ""            # BotFather token; keep blank to disable the bot
-    allowed-chat-ids: [] # chat ids allowed to use the bot and receive alerts
+    # BotFather token ("123456789:AA..."). This placeholder (or blank) keeps the bot off: alerts are only logged.
+    token: "PASTE_YOUR_BOTFATHER_TOKEN_HERE"
+    # Chats allowed to use the bot; alerts + daily summary go to all of them. e.g. [123456789, -1001234567890]
+    # A message from any other chat is ignored and its id logged ("Ignoring a message from chat ...").
+    allowed-chat-ids: []

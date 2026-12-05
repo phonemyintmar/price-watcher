@@ -47,10 +47,10 @@ a price alert** but still becomes the baseline.
 ## Notifier
 
 `alert/Notifier.send(String text)` = send one plain-text message to every recipient (Telegram: all
-`price-watcher.telegram.allowed-chat-ids`). `LoggingNotifier` (logs at INFO) is the bean while
-`price-watcher.telegram.token` is blank (`@ConditionalOnExpression("'${price-watcher.telegram.token:}'.isBlank()")`);
-a Telegram notifier must carry the opposite condition so exactly one `Notifier` bean exists. Callers catch and log
-`RuntimeException`s from `send`.
+`price-watcher.telegram.allowed-chat-ids`). `TelegramNotifier` is the bean when the bot is on
+(`@Conditional(TelegramBotCondition.class)`: enabled + real-looking token, see TELEGRAM.md); otherwise
+`LoggingNotifier` (logs at INFO, `TelegramBotCondition.Off`), so exactly one `Notifier` bean exists. Callers catch and
+log `RuntimeException`s from `send`; `TelegramNotifier` also isolates per-chat failures.
 
 ## Scheduled checks (`schedule/CheckSchedulerImpl`)
 

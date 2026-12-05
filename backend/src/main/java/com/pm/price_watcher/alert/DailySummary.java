@@ -62,7 +62,7 @@ public final class DailySummary {
 				+ " · lowest " + AlertMessages.thb(summary.lowestSeen() == null ? null : summary.lowestSeen().price())
 				+ " · " + AlertMessages.target(item);
 		return needsAttention(health)
-				? List.of(AlertMessages.itemLine(item), prices, "Needs attention: " + label(health))
+				? List.of(AlertMessages.itemLine(item), prices, "Needs attention: " + healthLabel(health))
 				: List.of(AlertMessages.itemLine(item), prices);
 	}
 
@@ -70,8 +70,8 @@ public final class DailySummary {
 		return health != null && HealthClassifier.needsAttention(health);
 	}
 
-	/** The frontend's HEALTH_LABEL texts. */
-	private static String label(ItemHealth health) {
+	/** The frontend's HEALTH_LABEL texts ("Healthy", "Can't read page", ...). */
+	public static String healthLabel(ItemHealth health) {
 		return switch (health.status()) {
 			case OK -> "Healthy";
 			case STALE -> "Stale";

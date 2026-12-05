@@ -2,3 +2,6 @@
 price-watcher:
   scheduler:
     enabled: false
+  # Never poll or message Telegram from tests, even with a real token in the local profile.
+  telegram:
+    enabled: false

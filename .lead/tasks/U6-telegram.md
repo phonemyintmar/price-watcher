@@ -29,3 +29,67 @@ After implementing and verifying, run the /document-changes skill (docs: bot set
 
 ---
 ## Worker report
+
+**Status: DONE** (2026-12-05). Not committed. `cd backend && JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 bash mvnw -B clean verify`
+→ BUILD SUCCESS, **164 tests** (was 136, +28), 0 failures/errors/skips. **No schema change** (U1's `telegram_state`
+singleton holds the offset). Dev DB after tests: `watched_item` 0 rows, `telegram_state.last_update_id` 0.
+
+### Files (backend/src/main/java/com/pm/price_watcher/)
+- New `telegram/TelegramBotCondition` (+ nested `Off`): bot on iff `price-watcher.telegram.enabled` (default true)
+  AND token matches BotFather shape `\d+:[A-Za-z0-9_-]{30,}` → blank and placeholder tokens both mean off.
+- New `telegram/TelegramClient` (interface; `getUpdates(offset, timeout)`, `sendMessage(chatId, text)`, record `Update`),
+  `TelegramException`, `HttpTelegramClient` (Spring `RestClient` + JDK HttpClient, POST JSON to
+  api.telegram.org/bot<token>/…; separate poll (45s) / send (10s) read timeouts; splits >4096-char texts at line
+  breaks; rewraps all failures without the url so the token never reaches logs). No third-party library.
+- New `telegram/BotCommandHandler` (interface `String handle(String text)`) + `BotCommandHandlerImpl`: /start, /help,
+  /list, /show, /add, /history, /remove, unknown → usage. All via `ItemService` (add = same validation/short-link
+  resolution/409 as POST /api/items); ApiException messages reused verbatim; BadRequest from /add gets usage appended.
+  chatId isn't passed: one shared watchlist, so it's unused (YAGNI).
+- New `telegram/TelegramPoller` (interface `pollOnce()`) + `TelegramPollerImpl` (`SmartLifecycle`, daemon thread
+  `telegram-poller`, backoff 1s→5min, stop interrupts + joins 5s). Offset saved **before** handling each update
+  (no replay of commands after a crash; may lose that reply). Non-allowed chats: no reply, chat id logged at INFO
+  (this is how the user discovers ids). Empty allow-list → WARN at start.
+- New `telegram/TelegramNotifier` (`Notifier`, per-chat failure isolation).
+- `alert/LoggingNotifier`: condition now `@Conditional(TelegramBotCondition.Off.class)` (was token-blank SpEL).
+- `alert/DailySummary`: private `label` → public `healthLabel` (reused by /show).
+- `src/main/resources/application.yaml`: + `telegram.enabled: true`, comments. `src/test/resources/config/application.yaml`:
+  + `telegram.enabled: false` (tests never poll/send even with a real token in the local profile).
+- `backend/config/application-local.example.yaml` (+ gitignored local copy): token placeholder
+  `PASTE_YOUR_BOTFATHER_TOKEN_HERE`, empty allow-list, comments on how to find chat ids.
+
+### Decisions
+- Ids: existing numeric DB ids are short → no display id; `12` and `#12` accepted.
+- /add syntax: `/add <url> [target] [size=<size>]`; target accepts `1290`, `1,290.50`, `฿1290`.
+- /history: last 20 priced points, oldest first, Bangkok times, sparkline `▁…█` (flat ▄ when equal), low/high.
+- /show lowest-seen uses `listWithLowestSeen()` filtered (marked `shortcut:`).
+
+### Tests (new, 28)
+- `telegram/BotCommandHandlerTests` (14; SpringBootTest + real ItemService/DB, scraper & resolver mocked, rollback):
+  bot off in tests (LoggingNotifier, no poller/client beans); help/start/unknown/plain text/`@bot` suffix; /add happy
+  with target, short-link resolution, Shein size required/invalid/ok, errors (no args, unsupported/bad url, bad
+  target, 0 target, too many args, short-link failure, duplicate); /list empty + exact text; /show full details incl.
+  muted+notes; /show,/history,/remove: missing, non-numeric, extra, negative, unknown id; /remove; /history exact
+  text + empty + 20-point cap; sparkline; generic reply on unexpected exception.
+- `telegram/TelegramPollerTests` (5; fake client, real telegram_state restored): allow-list (stranger ignored), non-text
+  skipped, offset persisted and next poll uses +1, stored offset skips old updates on restart, handler throw + reply
+  failure don't stop the round, getUpdates failure keeps offset, background loop survives errors/backoff and stops.
+- `telegram/HttpTelegramClientTests` (4; MockRestServiceServer): request/response JSON, chunking, errors without token.
+- `telegram/TelegramNotifierTests` (2): fan-out with one failing chat; empty list.
+- `telegram/TelegramBotConditionTests` (2): token shapes; condition matrix (blank/placeholder/real/real+disabled).
+- `telegram/TelegramWiringTests` (1; real-looking token, mocked TelegramClient, @DirtiesContext): TelegramNotifier
+  replaces LoggingNotifier, poller running, notifier sends to both chats.
+- Smoke: app starts cleanly with the placeholder token (`GET /api/items` 200, no Telegram log lines). With a fake
+  real-shaped token: polling started, backoff 1/2/4/8s on IOException, token absent from log, clean shutdown.
+  (This smoke caught a missing `@Autowired` on the two-constructor beans — fixed; now covered by TelegramWiringTests.)
+
+### Docs (/document-changes ran)
+- New `docs/TELEGRAM.md`: how to plug in the BotFather token + discover/allow chat ids, on/off condition, allow-list
+  behaviour, classes, token-leak rule, poll loop/offset/backoff, command reference + error texts, test switch, smoke.
+- `docs/OVERVIEW.md` (status + map entry), `docs/BACKEND.md` (layout line, `telegram.enabled` row, token row),
+  `docs/ALERTS.md` (stale Notifier-condition section updated).
+
+### Notes / concerns
+- Polling through an HTTP proxy isn't configured (JDK HttpClient uses no proxy by default); fine for a direct
+  connection, add `.proxy(ProxySelector.getDefault())` if deployed behind one.
+- Setting `telegram.enabled` in the local profile would override the test switch (documented).
+- Allow-list changes need a restart.

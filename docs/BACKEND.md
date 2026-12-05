@@ -18,6 +18,8 @@ com.pm.price_watcher
 ├─ compare/    CompareGroupService (CRUD + validation), CompareGroupView with Cheapest.of (port of cheapestInGroup)
 ├─ session/    SessionService (platform_session state) + PlatformSessionManager / MockPlatformSessionManager (see CHECK_PIPELINE.md)
 ├─ schedule/   ScheduleService: schedule settings (GET/PUT validation) and effective(); CheckScheduler + SchedulingConfig (background jobs)
+├─ telegram/  Telegram bot: TelegramClient (HTTP transport), BotCommandHandler (commands), TelegramPoller (long poll),
+│              TelegramNotifier, TelegramBotCondition (on only with a real token; see TELEGRAM.md)
 ├─ scrape/       ProductScraper + MockProductScraper, ShortLinkResolver + HttpShortLinkResolver (see CHECK_PIPELINE.md)
 ├─ persistence/  JPA entities (*Entity) + Spring Data repositories, one per table (see DATABASE.md)
 ├─ config/       PriceWatcherProperties (price-watcher.*), CorsConfig, JacksonConfig (wire format, see API.md)
@@ -70,7 +72,8 @@ Bound to the `PriceWatcherProperties` record and validated at startup; defaults 
 |---|---|---|
 | `zone` | `Asia/Bangkok` | Time zone of the daily summary (deal daily closes use a fixed UTC+7, like the frontend) |
 | `cors.allowed-origins` | `[http://localhost:5173]` | Browser origins allowed to call `/api/**` cross-origin |
-| `telegram.token` | `""` (local profile) | Bot token; blank = bot disabled |
+| `telegram.enabled` | `true` | `false` keeps the bot off even with a token; tests set it via `src/test/resources/config/application.yaml` |
+| `telegram.token` | `""` (local profile) | BotFather token; blank/placeholder = bot off, alerts only logged (TELEGRAM.md) |
 | `telegram.allowed-chat-ids` | `[]` | Chats allowed to use the bot; alerts go to all of them |
 | `telegram.daily-summary-time` | `09:00` | Local time (in `zone`) of the daily summary |
 | `scheduler.enabled` | `true` | `false` registers no background job (scheduled checks, daily summary); tests set it via `src/test/resources/config/application.yaml` |

@@ -21,7 +21,9 @@ price-watcher:
     allowed-origins:
       - http://localhost:5173
   telegram:
-    # Real token goes in application-local.yaml; blank means the bot is disabled.
+    # The bot runs only when enabled AND the token looks like a real BotFather token ("123456789:AA...").
+    # Real token + chat ids go in config/application-local.yaml; blank/placeholder = bot off, alerts are only logged.
+    enabled: true
     token: ""
     allowed-chat-ids: []
     # Daily summary message, local time in `zone`.
