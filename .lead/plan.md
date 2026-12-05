@@ -1,6 +1,6 @@
 # Price Watcher — Lead plan (backend run)
 
-**PAUSED 2026-12-06 — see .lead/RESUME.md for where to restart.**
+**RESUMED 2026-12-05 (cloud Linux container; scheduled run, no user Qs). Env differs from RESUME.md: Linux, JDK 21 on PATH, Postgres not running — env setup task E0 first. Final: branch claude/awesome-meitner-slakvx, open PR (no merge), no Claude co-author lines.**
 
 Previous (frontend) run archived in `.lead/archive-frontend-run/`.
 
@@ -53,6 +53,7 @@ docs/ has API.md, DOMAIN_RULES.md, FRONTEND_UI.md, OVERVIEW.md (frontend-focused
 ## Units / status (sequential — shared pom/schema/docs)
 - U1 foundation — DONE (JPA ddl validate; schema backend/src/main/resources/db/schema.sql; local profile backend/config/application-local.yaml; tests use dev db w/ rollback; start app from PowerShell not Git Bash; docs: BACKEND.md, DATABASE.md new; API.md, OVERVIEW.md)
 - U2 items core (platform detection, mock scraper, short-link resolver, check pipeline, health classification, item endpoints #1-8,10,16,17,4,22) — DONE (61 tests; hook com.pm.price_watcher.item.ItemCheckedEvent(itemId, previous, current, item) fired in check tx incl. first check on add; numeric ids; 2x no-price → PARSER_BROKEN; JacksonConfig money no trailing zeros; scrape inside tx (shortcut); docs: CHECK_PIPELINE.md new; API, BACKEND, DATABASE, DOMAIN_RULES, OVERVIEW)
+- E0 env setup (JDK 25 + local Postgres + U2 re-verify) — in progress
 - U3 deals + alert-rules + snooze/mute (#9,11-15,23) — pending
 - U4 compare groups + sessions(mock) + schedule settings (#18-21,24-28) — pending
 - U5 alert engine + scheduler + daily summary + Notifier interface — pending
