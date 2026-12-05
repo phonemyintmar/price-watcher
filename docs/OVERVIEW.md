@@ -5,9 +5,9 @@ Price Watcher tracks product prices on Thai Lazada (lazada.co.th), Shopee (shope
 
 - `frontend/` — Vite + React 19 + TypeScript SPA. Talks to the backend only through an abstract API
   contract, which currently runs against an in-browser mock.
-- `backend/` — Spring Boot 4.2 / Java 25 on PostgreSQL (in progress: persistence, schema, config, error handling,
-  and the item endpoints with a mocked scraper — see CHECK_PIPELINE.md). Will serve the rest of the REST API, run the scheduled checks (headless browser
-  fetching, platform login sessions) and send alerts. See BACKEND.md and DATABASE.md.
+- `backend/` — Spring Boot 4.2 / Java 25 on PostgreSQL. Serves every REST endpoint the frontend uses, with the
+  scraper and platform login sessions mocked (see CHECK_PIPELINE.md). Still to come: scheduled checks, alerts and
+  the Telegram bot. See BACKEND.md and DATABASE.md.
 
 Individual aspects are documented in their own files in this directory, listed below.
 
@@ -17,7 +17,7 @@ API.md           # Frontend API layer (contract, mock vs http switch), the REST 
 DOMAIN_RULES.md  # Price/deal/health/compare rules and their thresholds; the backend must reproduce them
 BACKEND.md       # Backend layout, running locally (local profile, JDK 25), price-watcher.* config, how tests reach the DB
 DATABASE.md      # Postgres schema: hand-applied DDL file, Hibernate validate, tables, constraints and cascades
-CHECK_PIPELINE.md # Backend: link → platform → scrape flow, check status transitions, ItemCheckedEvent alert hook, mock scraper and what must replace it
+CHECK_PIPELINE.md # Backend: link → platform → scrape flow, check status transitions, ItemCheckedEvent alert hook, platform login sessions, mock scraper/session manager and what must replace them
 FRONTEND_UI.md   # Design tokens and styling approach, app shell and routes, shared UI primitives, page/feature folder conventions, page data flows
 
 ## Frontend tooling

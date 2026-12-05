@@ -72,3 +72,13 @@ compute what the backend will return, so the Spring Boot implementation must rep
   `WatchedItem.silencedAt(now)` = muted, or `snoozedUntil` strictly after now (an expired snooze silences nothing).
 - Backend-only rule: a listing becomes `PARSER_BROKEN` after 2 checks in a row find no price and `REMOVED` when
   the page reports the product gone; a later check with a price makes it `ACTIVE` again (CHECK_PIPELINE.md).
+- Compare groups: `compare/CompareGroupView.Cheapest.of` ports `cheapestInGroup`; validation ports
+  `compareGroupProblem` plus the mock's name/dedupe/unknown-item checks (`CompareGroupService` constants hold the
+  texts).
+- Schedule: `schedule/ScheduleServiceImpl` ports `scheduleProblem` with the same messages. Backend-only rule: sale
+  mode switches itself off once `saleModeUntil` is not after now — `get()` then *reports* `saleMode: false,
+  saleModeUntil: null` (nothing is written on read; the stored row keeps the old values until the next PUT), and
+  sale mode with a null end stays on until switched off. The scheduler reads `ScheduleService.effective()`:
+  `EffectiveSchedule(interval, jitterSecondsMin, jitterSecondsMax, saleMode)` with interval = 1 h while sale mode is
+  active, else `intervalHours`; add a random jitter in [min, max] seconds per run. Health staleness keeps using the
+  normal `intervalHours` (sale mode ignored).

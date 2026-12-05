@@ -137,3 +137,17 @@ Removed listings: "keep" is `POST /keep`; "delete" is the normal `DELETE /api/it
   kinds, and a `percent` sent on another kind is dropped on save (the DB CHECK requires it null). PUT deletes the
   item's rows and re-inserts them with positions 0..n-1. The alert engine reads rules through
   `AlertRuleService.enabledRules(itemId)` and silencing through `WatchedItem.silencedAt(now)`.
+- Compare groups (`web/CompareGroupController` → `compare/CompareGroupService`): validation runs in the mock's
+  order — (PUT: unknown group 404 first) blank/missing name 400, ids de-duplicated, each id looked up (unknown or
+  non-numeric → 404 "Item X not found."), then the <2-items and Shein-clothing rules (400). `cheapest` is never
+  stored: every response recomputes it from the members' current price/stock/status (`Cheapest.of`, ties compared
+  with `BigDecimal.compareTo`, listed in group order). PUT replaces the member rows. Deleting an item drops it from
+  groups via the DB cascade without re-validating the group.
+- Sessions (`web/SessionController` → `session/SessionService`): `{platform}` is taken as a string and must be
+  exactly `LAZADA`/`SHOPEE`/`SHEIN`; anything else (also lower case) is 404 "Unknown platform X." like the mock,
+  instead of Spring's enum-conversion 400. Login/verify flow: CHECK_PIPELINE.md.
+- Schedule (`web/ScheduleController` → `schedule/ScheduleService`): the PUT body is a raw `JsonNode` (same reason
+  as alert rules), checked in `scheduleProblem`'s order; a wrong type fails the check it belongs to (e.g.
+  `"intervalHours":"5"` → the interval message, `2.5` or `"300"` jitter → whole seconds). `saleModeUntil` must be an
+  ISO instant (`Z` or offset); JS-only formats such as a bare date are rejected. `intervalHours` comes back as a
+  JSON double (`5.0`).

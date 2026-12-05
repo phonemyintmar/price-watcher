@@ -76,6 +76,24 @@ price, so back-in-stock and scraper-broken paths can be exercised. Shein pages o
 reports a removed listing. Tests either build it with a seeded `Random` or replace the `ProductScraper` bean
 with `@MockitoBean`.
 
+## Platform login sessions (`SessionService` + `PlatformSessionManager`)
+
+State lives in `platform_session` (one row per platform); `session/SessionServiceImpl` owns it and the
+`PlatformSessionManager` only does the browser work and reports outcomes. Login is fire-and-forget:
+`POST /api/sessions/{platform}/login` commits `LOGIN_IN_PROGRESS` (+ `login_started_at`) *before* calling
+`manager.startLogin(platform, listener)` and returns at once (deliberately not `@Transactional`, so the outcome can
+never race an uncommitted row). The manager later calls `listener.loggedIn(accountLabel)` or `failed()` from any
+thread; the service then writes `LOGGED_IN` (+ `lastVerifiedAt = now`, label if non-null) or `NOT_LOGGED_IN` in its
+own transaction, but only if the row is still `LOGIN_IN_PROGRESS`. The frontend discovers the change by polling
+`GET /api/sessions` every 2 s. Verify only acts on `LOGGED_IN`: `manager.isLoggedIn` true → `lastVerifiedAt = now`,
+false → `EXPIRED`. A pending login cannot survive a restart (its browser is gone), so on `ApplicationReadyEvent`
+every `LOGIN_IN_PROGRESS` row becomes `NOT_LOGGED_IN` (otherwise the Settings page would poll forever); the
+"still in progress" guard makes a late outcome from before the reset a no-op.
+
+`MockPlatformSessionManager` opens no browser: every login succeeds after `price-watcher.mock-session.login-delay`
+(default 5 s, like the frontend mock) as "Mock {platform} account", on `CompletableFuture.delayedExecutor`
+(in-memory), and `isLoggedIn` is always true.
+
 ## What must be replaced later
 
 - **`MockProductScraper` → a real `ProductScraper`**: Playwright (headless Chromium) driving the logged-in
@@ -85,9 +103,16 @@ with `@MockitoBean`.
 - **Error mapping in the real scraper**: page not loadable (timeout, blocked, login wall/captcha) → throw
   `ScrapeException` with a short user-readable message; 404 / "product unavailable" page →
   `ScrapeResult.removed()`; page loaded but price not parsed → result with `price = null` (feeds PARSER_BROKEN).
-- **Platform login sessions**: the scraper must use the sessions that `/api/sessions` manages (today that
-  endpoint's login flow is also mocked); a session that expired should surface as a `ScrapeException`, not as
-  "no price", or every item would turn PARSER_BROKEN.
+- **`MockPlatformSessionManager` → a real `PlatformSessionManager`**: a Playwright *persistent* browser profile
+  (user data dir) per platform, the same profile the real scraper uses. `startLogin` opens a headed window on the
+  platform's login page and returns immediately; a background watcher detects the logged-in state (cookie / account
+  page), reads the account name for `accountLabel`, closes the window and calls `loggedIn`, or calls `failed` on
+  timeout/closed window. A second `startLogin` while a window is open should reuse it. `isLoggedIn` opens an
+  account page headless and checks it is not redirected to login. Delete the mock and `price-watcher.mock-session`
+  when it lands. `SessionService` and the API need no change.
+- **Scraper uses the sessions**: the scraper must browse with those logged-in profiles; a session that expired
+  should surface as a `ScrapeException` (and could mark the session `EXPIRED`), not as "no price", or every item
+  would turn PARSER_BROKEN.
 - **Scraping outside the DB transaction**: add and check currently scrape inside the transaction (marked
   `shortcut:` in `ItemServiceImpl.add` and `ItemCheckServiceImpl.check`); with multi-second browser scrapes,
   fetch first and open the transaction only to record.

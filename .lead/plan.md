@@ -56,6 +56,6 @@ docs/ has API.md, DOMAIN_RULES.md, FRONTEND_UI.md, OVERVIEW.md (frontend-focused
 - E0 env setup — DONE (JDK25 apt /usr/lib/jvm/java-25-openjdk-amd64; PG16 `pg_ctlcluster 16 main start`; `bash mvnw -B clean verify` 61 tests green; see research/env-linux.md)
 - U2b U2 recheck fixes (short-link no-redirect 400, dup race 409, REMOVED→ACTIVE rule) — DONE (64 tests; docs: CHECK_PIPELINE, API, DATABASE, BACKEND)
 - U3 deals + alert-rules + snooze/mute (#9,11-15,23) — DONE (90 tests; U5 hooks AlertRuleService.enabledRules(long), WatchedItem.silencedAt(now); deal days fixed UTC+7; docs: DOMAIN_RULES, API, BACKEND)
-- U4 compare groups + sessions(mock) + schedule settings (#18-21,24-28) — in progress
-- U5 alert engine + scheduler + daily summary + Notifier interface — pending
+- U4 compare groups + sessions(mock) + schedule settings (#18-21,24-28) — DONE (105 tests; U5 reads ScheduleService.effective(); mock PlatformSessionManager; docs: CHECK_PIPELINE, API, DOMAIN_RULES, BACKEND, OVERVIEW)
+- U5 alert engine + scheduler + daily summary + Notifier interface — in progress
 - U6 Telegram bot (long poll, command handler interface, commands, allow-list, Telegram notifier) — pending

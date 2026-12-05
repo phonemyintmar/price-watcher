@@ -14,6 +14,9 @@ com.pm.price_watcher
 │                HealthClassifier, ItemCheckedEvent, and the API records (WatchedItem, PricePoint, ItemHealth, ...)
 ├─ deal/       DealService + DealAssessor (deal verdict, port of pricing.ts) and the DealAssessment record
 ├─ alert/      AlertRuleService (per-item rule config: GET/PUT validation, enabledRules for the alert engine), AlertRule
+├─ compare/    CompareGroupService (CRUD + validation), CompareGroupView with Cheapest.of (port of cheapestInGroup)
+├─ session/    SessionService (platform_session state) + PlatformSessionManager / MockPlatformSessionManager (see CHECK_PIPELINE.md)
+├─ schedule/   ScheduleService: schedule settings (GET/PUT validation) and effective() for the scheduler
 ├─ scrape/       ProductScraper + MockProductScraper, ShortLinkResolver + HttpShortLinkResolver (see CHECK_PIPELINE.md)
 ├─ persistence/  JPA entities (*Entity) + Spring Data repositories, one per table (see DATABASE.md)
 ├─ config/       PriceWatcherProperties (price-watcher.*), CorsConfig, JacksonConfig (wire format, see API.md)
@@ -72,6 +75,7 @@ Bound to the `PriceWatcherProperties` record and validated at startup; defaults 
 | `mock-scraper.out-of-stock-probability` | `0.03` | Mock scraper: chance a visit finds the item sold out (`MockScraperProperties`) |
 | `mock-scraper.no-price-probability` | `0.02` | Mock scraper: chance a visit finds no price (2 in a row → PARSER_BROKEN) |
 | `mock-scraper.max-step-percent` | `3` | Mock scraper: largest price move per visit |
+| `mock-session.login-delay` | `5s` | Mock session manager: how long a login stays `LOGIN_IN_PROGRESS` (`MockSessionProperties`) |
 
 ## Tests
 
@@ -86,6 +90,9 @@ Bound to the `PriceWatcherProperties` record and validated at startup; defaults 
   MockMvc runs in the test's transaction, so all requests share one persistence context: call
   `EntityManager.flush()` before asserting with `JdbcTemplate`, and `clear()` after changing rows with SQL,
   or you read stale data. `@RecordApplicationEvents` captures `ItemCheckedEvent`s.
+- Exception: `session/SessionApiTests` cannot roll back, because mock logins finish on another thread and
+  commit. It snapshots the `platform_session` rows before each test and writes them back after (with a 1 s login
+  delay); follow that pattern for anything asynchronous.
 - Windows only: start the app from PowerShell, not the agent's Git Bash sandbox (Tomcat fails there with "Unable to establish
   loopback connection"). The same applies to anything opening a `java.net.http.HttpClient`, which is why
   `HttpShortLinkResolver` creates its client per call instead of at startup.

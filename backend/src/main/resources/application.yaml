@@ -30,3 +30,6 @@ price-watcher:
     out-of-stock-probability: 0.03
     no-price-probability: 0.02
     max-step-percent: 3
+  # MockPlatformSessionManager (stands in for Playwright browser login): how long a login stays in progress.
+  mock-session:
+    login-delay: 5s
