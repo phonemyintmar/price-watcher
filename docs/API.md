@@ -129,3 +129,11 @@ Removed listings: "keep" is `POST /keep`; "delete" is the normal `DELETE /api/it
   "check" endpoints return 200 with the health even when the page could not be read; `preview`/add answer 502
   only when the page cannot be loaded at all. The scrape-triggering endpoints and status transitions are
   described in CHECK_PIPELINE.md.
+- Alert rules, snooze, mute (`web/AlertRuleController`, `ItemController` → `alert/AlertRuleService`,
+  `ItemService`): the PUT alert-rules body and the snooze body are bound as raw `JsonNode`, not typed DTOs, so a
+  wrong shape (object instead of array, `"enabled":"true"`, `"days":"3"`, `2.5`) gets the frontend's exact
+  validation message instead of the generic "not valid JSON" 400. The item is looked up first, so an unknown id is
+  404 even with a bad body (as in the mock). `AlertRule.percent` is omitted from JSON for non-`PERCENT_DROP`
+  kinds, and a `percent` sent on another kind is dropped on save (the DB CHECK requires it null). PUT deletes the
+  item's rows and re-inserts them with positions 0..n-1. The alert engine reads rules through
+  `AlertRuleService.enabledRules(itemId)` and silencing through `WatchedItem.silencedAt(now)`.

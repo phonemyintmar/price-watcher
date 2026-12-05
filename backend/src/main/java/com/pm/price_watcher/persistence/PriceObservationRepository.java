@@ -28,4 +28,9 @@ public interface PriceObservationRepository extends JpaRepository<PriceObservati
 			WHERE price IS NOT NULL AND in_stock
 			ORDER BY item_id, price, observed_at DESC, id DESC""", nativeQuery = true)
 	List<PriceObservationEntity> findLowestInStockPerItem();
+
+	/** Every observation with a price, per item oldest first (the history of all items at once). */
+	@Query(value = "SELECT * FROM price_observation WHERE price IS NOT NULL ORDER BY item_id, observed_at, id",
+			nativeQuery = true)
+	List<PriceObservationEntity> findAllPriced();
 }

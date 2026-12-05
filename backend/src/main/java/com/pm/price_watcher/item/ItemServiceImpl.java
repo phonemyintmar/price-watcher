@@ -226,6 +226,34 @@ public class ItemServiceImpl implements ItemService {
 		return WatchedItem.from(items.save(item));
 	}
 
+	@Override
+	@Transactional
+	public WatchedItem snooze(String id, @Nullable Double days) {
+		WatchedItemEntity item = find(id); // 404 before 400, like the frontend mock
+		if (days == null || days != Math.rint(days) || days < 1 || days > MAX_SNOOZE_DAYS) {
+			throw new BadRequestException("Snooze for 1 to " + MAX_SNOOZE_DAYS + " whole days.");
+		}
+		item.setSnoozedUntil(now().plus(days.longValue(), ChronoUnit.DAYS));
+		return WatchedItem.from(items.save(item));
+	}
+
+	@Override
+	@Transactional
+	public WatchedItem mute(String id) {
+		WatchedItemEntity item = find(id);
+		item.setMuted(true);
+		return WatchedItem.from(items.save(item));
+	}
+
+	@Override
+	@Transactional
+	public WatchedItem unmute(String id) {
+		WatchedItemEntity item = find(id);
+		item.setMuted(false);
+		item.setSnoozedUntil(null);
+		return WatchedItem.from(items.save(item));
+	}
+
 	/** The page behind a pasted link: canonical url, platform and what the scraper found there. */
 	private record Page(String url, Platform platform, ScrapeResult result) {
 

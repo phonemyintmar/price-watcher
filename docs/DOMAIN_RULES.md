@@ -60,5 +60,15 @@ compute what the backend will return, so the Spring Boot implementation must rep
   detection in `domain/ProductUrls` (plus short-link hosts, resolved before detection), health and
   `needsAttention` in `item/HealthClassifier`. Change both sides together; the backend unit tests
   (`ProductUrlsTests`, `HealthClassifierTests`) mirror the frontend's `platform.test.ts` / `health.test.ts`.
+- Deal verdict: `deal/DealAssessor` ports `assessDeal` (`DealAssessorTests` mirrors `pricing.test.ts` plus window,
+  Bangkok-midnight and threshold-boundary cases). The arithmetic is deliberately done in `double` with
+  `Math.round` (same half-up as JavaScript), and thresholds are compared on the 1-decimal rounded percent, so
+  verdicts flip at exactly the same prices as the frontend; do not "fix" it to `BigDecimal`. Day buckets use the
+  fixed UTC+7 offset, not `price-watcher.zone`. Input is the item's priced observations only (no-price checks are
+  not history); `GET /api/deals` loads every item's history in one query (`findAllPriced`).
+- Alert-rule list validation (`alert/AlertRuleServiceImpl`) and snooze validation (`ItemServiceImpl.snooze`) port
+  `alertRulesProblem` and the mock's snooze check with the same messages, including the mock's
+  `Unknown alert rule kind: undefined.` for a missing kind. Silencing for the alert engine:
+  `WatchedItem.silencedAt(now)` = muted, or `snoozedUntil` strictly after now (an expired snooze silences nothing).
 - Backend-only rule: a listing becomes `PARSER_BROKEN` after 2 checks in a row find no price and `REMOVED` when
   the page reports the product gone; a later check with a price makes it `ACTIVE` again (CHECK_PIPELINE.md).

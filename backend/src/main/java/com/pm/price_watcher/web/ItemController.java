@@ -19,11 +19,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.util.List;
 
-/** Watched items: CRUD, link preview, history, health and manual checks (docs/API.md). */
+/** Watched items: CRUD, link preview, history, health, manual checks, snooze and mute (docs/API.md). */
 @RestController
 @RequestMapping("/api/items")
 public class ItemController {
@@ -90,6 +91,23 @@ public class ItemController {
 	@PostMapping("/{id}/keep")
 	public WatchedItem keep(@PathVariable String id) {
 		return items.keep(id);
+	}
+
+	@PostMapping("/{id}/snooze")
+	public WatchedItem snooze(@PathVariable String id, @RequestBody JsonNode body) {
+		JsonNode days = body.get("days");
+		return items.snooze(id, days != null && days.isNumber() ? days.doubleValue() : null);
+	}
+
+	@PostMapping("/{id}/mute")
+	public WatchedItem mute(@PathVariable String id) {
+		return items.mute(id);
+	}
+
+	/** Clears the mute and any snooze. */
+	@PostMapping("/{id}/unmute")
+	public WatchedItem unmute(@PathVariable String id) {
+		return items.unmute(id);
 	}
 
 	/** Body of POST /api/items/preview. */

@@ -13,7 +13,7 @@ import java.util.List;
  * App settings under {@code price-watcher.*}. Defaults live in application.yaml; secrets (Telegram token)
  * in the local profile.
  *
- * @param zone     time zone that defines a "day" (deal daily closes, daily summary)
+ * @param zone     time zone of the daily summary (deal daily closes use a fixed UTC+7, like the frontend)
  * @param cors     cross-origin access to /api/**
  * @param telegram Telegram bot settings
  */

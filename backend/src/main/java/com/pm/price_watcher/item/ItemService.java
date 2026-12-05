@@ -50,4 +50,19 @@ public interface ItemService {
 
 	/** Keeps a removed listing (stops counting it as needing attention). 409 unless the listing is REMOVED. */
 	WatchedItem keep(String id);
+
+	/** Snooze takes 1 to this many whole days. */
+	int MAX_SNOOZE_DAYS = 365;
+
+	/**
+	 * Silences the item's alerts for {@code days} whole days from now (snoozedUntil = now + days * 24h).
+	 * 400 "Snooze for 1 to 365 whole days." when days is missing, fractional or out of range.
+	 */
+	WatchedItem snooze(String id, @Nullable Double days);
+
+	/** Silences the item's alerts until unmuted. */
+	WatchedItem mute(String id);
+
+	/** Clears both the mute and any snooze. */
+	WatchedItem unmute(String id);
 }

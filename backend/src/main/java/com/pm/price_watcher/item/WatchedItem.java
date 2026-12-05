@@ -22,4 +22,9 @@ public record WatchedItem(String id, Platform platform, String url, String title
 				e.isInStock(), e.getListingStatus(), e.isRemovalDismissed(), e.getNotes(), e.getLastCheckedAt(),
 				e.getLastSuccessAt(), e.getLastError(), e.getSnoozedUntil(), e.isMuted(), e.getCreatedAt());
 	}
+
+	/** Whether alerts are silenced at {@code now}: muted, or snoozed until a later time (an expired snooze silences nothing). */
+	public boolean silencedAt(Instant now) {
+		return muted || (snoozedUntil != null && snoozedUntil.isAfter(now));
+	}
 }

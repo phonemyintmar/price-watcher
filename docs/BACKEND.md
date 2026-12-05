@@ -12,6 +12,8 @@ com.pm.price_watcher
 │                HealthStatus) + pure rule helpers (ProductUrls: platform detection/canonical url; Money.formatThb)
 ├─ item/         ItemService (the watchlist, shared by REST and the Telegram bot), ItemCheckService (check pipeline),
 │                HealthClassifier, ItemCheckedEvent, and the API records (WatchedItem, PricePoint, ItemHealth, ...)
+├─ deal/       DealService + DealAssessor (deal verdict, port of pricing.ts) and the DealAssessment record
+├─ alert/      AlertRuleService (per-item rule config: GET/PUT validation, enabledRules for the alert engine), AlertRule
 ├─ scrape/       ProductScraper + MockProductScraper, ShortLinkResolver + HttpShortLinkResolver (see CHECK_PIPELINE.md)
 ├─ persistence/  JPA entities (*Entity) + Spring Data repositories, one per table (see DATABASE.md)
 ├─ config/       PriceWatcherProperties (price-watcher.*), CorsConfig, JacksonConfig (wire format, see API.md)
@@ -62,7 +64,7 @@ Bound to the `PriceWatcherProperties` record and validated at startup; defaults 
 
 | Key | Default | Meaning |
 |---|---|---|
-| `zone` | `Asia/Bangkok` | Time zone that defines a "day" (deal daily closes, daily summary) |
+| `zone` | `Asia/Bangkok` | Time zone of the daily summary (deal daily closes use a fixed UTC+7, like the frontend) |
 | `cors.allowed-origins` | `[http://localhost:5173]` | Browser origins allowed to call `/api/**` cross-origin |
 | `telegram.token` | `""` (local profile) | Bot token; blank = bot disabled |
 | `telegram.allowed-chat-ids` | `[]` | Chats allowed to use the bot; alerts go to all of them |
