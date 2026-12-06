@@ -54,8 +54,8 @@ log `RuntimeException`s from `send`; `TelegramNotifier` also isolates per-chat f
 
 ## Scheduled checks (`schedule/CheckSchedulerImpl`)
 
-`SchedulingConfig` (`@EnableScheduling`, skipped entirely when `price-watcher.scheduler.enabled=false`) registers,
-on Spring Boot's single `scheduling-1` thread (so jobs never overlap each other or themselves):
+`SchedulingConfig` (`@EnableScheduling`, skipped entirely when `price-watcher.scheduler.enabled=false`) registers two
+jobs, each on its own thread, so a long check run cannot delay the summary:
 
 - a fixed-delay tick every `price-watcher.scheduler.tick` (default 1 m) calling `runIfDue()`: due when
   `now ≥ lastRunAt + interval + jitter`, with `ScheduleService.effective()` **re-read every tick** (PUT schedule or
@@ -63,9 +63,14 @@ on Spring Boot's single `scheduling-1` thread (so jobs never overlap each other 
   run as a fraction of the current [min, max] range. A run calls `ItemService.checkAll()` (one transaction per item,
   failures logged per item). `lastRunAt` is in memory; on the first tick after start it is the latest
   `lastCheckedAt` of any item (or now), so a restart does not trigger an immediate run and does not reset the cycle.
-  Manual checks don't move it.
+  Manual checks don't move it. Runs on Spring Boot's single `scheduling-1` thread with a fixed delay, so check runs never overlap.
 - the daily summary: a `CronTrigger` at `price-watcher.telegram.daily-summary-time` (default 09:00) in
-  `price-watcher.zone` (default Asia/Bangkok). Missed while the app was down = skipped (no catch-up).
+  `price-watcher.zone` (default Asia/Bangkok). Missed while the app was down = skipped (no catch-up). Runs on a
+  dedicated single-thread `ThreadPoolTaskScheduler` (`daily-summary-1`), owned by `SchedulingConfig` and shut down in
+  its `destroy()`. It is deliberately **not** a bean: any `TaskScheduler` bean would replace Boot's auto-configured
+  scheduler and pull the check tick onto the same thread again. The summary may therefore run concurrently with a
+  check run (it only reads; each check item is its own transaction). `SchedulingConfigTests` blocks a check run and
+  asserts the summary still fires on the other thread.
 
 ## Daily summary (`DailySummary.format`)
 
