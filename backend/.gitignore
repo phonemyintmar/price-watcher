@@ -34,3 +34,6 @@ build/
 
 ### Local-only config (secrets) ###
 config/application-local.yaml
+
+# Claude Code project instructions (local only)
+/CLAUDE.md
